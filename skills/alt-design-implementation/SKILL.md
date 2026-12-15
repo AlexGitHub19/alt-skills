@@ -10,16 +10,17 @@ The examples in this skill are invented. They do not come from this project.
 
 This skill's file defines what goes into each section of the plan. [plan-format.md](references/plan-format.md) defines how to present it in the plan.
 
-Execute these five steps in order:
-1. Design the change.
-2. Agree on the design brief.
-3. Design the verification.
-4. Write the plan.
-5. Check the plan.
+Execute these six steps in order:
+1. Agree on the goal and scope.
+2. Design the change.
+3. Agree on the design brief.
+4. Design the verification.
+5. Write the plan.
+6. Check the plan.
 
-Do not write the plan file before the user approves the brief in step 2. The plan is not done until step 5 passes.
+Do not start the design before the user confirms the goal and scope in step 1. Do not write the plan file before the user approves the brief in step 3. The plan is not done until step 6 passes.
 
-A change in both backend and frontend gets two plans, one for each. Steps 1 and 2 cover both plans in one brief. Then run steps 3, 4, and 5 for the backend plan, and again for the frontend plan.
+A change in both backend and frontend gets two plans, one for each. Steps 1 to 3 cover both plans: one goal and scope, one brief. Then run steps 4, 5, and 6 for the backend plan, and again for the frontend plan.
 
 ## Readers of the plan
 
@@ -44,13 +45,30 @@ Apply these rules to everything the user reads: the brief, the questions, and th
 - One thought per sentence.
 - Use the fixed headings and the bullet templates from [plan-format.md](references/plan-format.md) word for word.
 
-## 1. Design the change
+## 1. Agree on the goal and scope
 
 ### Read the input
 
-Read the spec, issue, or plan that the user names, and the files it links. When the user names none, use the current conversation as the spec. When the goal or the scope is still unclear, ask the user before you design.
+Read the spec, issue, or plan that the user names, and the files it links. When the user names none, use the current conversation as input.
 
 Do not read earlier implementation plans, also not in the git history, unless the user names one as the input. They can be stale or differ from the code. Design from the spec and the current code.
+
+### Grill the goal and scope
+
+Read `${CLAUDE_SKILL_DIR}/../grilling/SKILL.md` and run its full session on the goal and scope of the change: what the change does, for whom, what it leaves out, and how it behaves in edge cases that a user or an outside system can observe. Leave design questions, such as components, seams, and storage, to step 2.
+
+Before each round, list for yourself every edge case of the change that a user or an outside system can observe. Ask about each one whose behavior the input does not state.
+
+Always walk the whole tree, also when the conversation seems to have settled the goal and scope. Skip only a question whose answer the input states.
+
+### Get the go-ahead
+
+When no question is left open, say that the grilling is done. Ask for approval to start the design. Stop and wait.
+- Keep this message to at most two sentences. Do not restate the goal and scope that the user just agreed to; point to where they were settled.
+- If the user asks more or changes the scope, continue the grilling.
+- Start step 2 only after the user confirms. After that, the goal and scope are fixed. If the design shows that they must change, stop and ask the user.
+
+## 2. Design the change
 
 ### Read the conventions
 
@@ -74,7 +92,7 @@ Read the code of each subsystem that the change touches and that you have not ex
 
 When the search spans many folders, use a read-only subagent and ask it for the findings above.
 
-The built model is for you. Do not present it to the user. The brief in step 2 is what the user sees.
+The built model is for you. Do not present it to the user. The brief in step 3 is what the user sees.
 
 ### Sketch the components
 
@@ -173,24 +191,24 @@ Write down each design decision that the spec, an ADR, or the conventions did no
 - breaks a convention or an ADR
 - picks between options with real trade-offs
 
-Ask the user about those decisions, in rounds, in the format of `${CLAUDE_SKILL_DIR}/../grilling/SKILL.md`. For a decision, give the alternatives and your recommended choice with its reason. When an answer changes the sketch, update it and ask the new questions it raises in the next round. Stop when each question has an answer.
+Ask the user about those decisions, in rounds, in the format of `${CLAUDE_SKILL_DIR}/../grilling/SKILL.md`. Do not ask again what step 1 settled. For a decision, give the alternatives and your recommended choice with its reason. When an answer changes the sketch, update it and ask the new questions it raises in the next round. Stop when each question has an answer.
 
 ### Collect the implementation notes
 
-Through steps 1 and 2, keep everything from the conversation that the agent implementing the plan in a fresh context needs: the reason for each decision, the implementation choices that were settled, the facts you checked with their sources, the rejected approaches, the constraints the user stated, pointers to the code, and the details left to the implementation. When the code pushes against a decision, its reason tells whether a change keeps its intent.
+Through steps 1 to 3, keep everything from the conversation that the agent implementing the plan in a fresh context needs: the reason for each decision, the implementation choices that were settled, the facts you checked with their sources, the rejected approaches, the constraints the user stated, pointers to the code, and the details left to the implementation. When the code pushes against a decision, its reason tells whether a change keeps its intent.
 
-## 2. Agree on the design brief
+## 3. Agree on the design brief
 
 Show the user a short design brief in the reply, before any plan file exists. The user reviews the shape of the design here, while it is cheap to change.
 
 The brief has these parts. Parts 2 to 5 use the formats from [plan-format.md](references/plan-format.md): "Decisions", the placement tree and the responsibilities from "Signatures and responsibilities", "Failures", and "Idempotency".
-1. **Goal and scope**, in 3 to 5 lines. When the change needs a backend and a frontend plan, say so.
-2. **Decisions**: the table from the "Decisions" section, with the user's answers from step 1.
+1. **Goal and scope**, in 3 to 5 lines, as agreed in step 1. When the change needs a backend and a frontend plan, say so.
+2. **Decisions**: the table from the "Decisions" section, with the user's answers from step 2.
 3. **Components**: the placement tree and the responsibilities. One tree for each plan.
-4. **Failures**: the table without the Check column, because the checks are designed in step 3.
+4. **Failures**: the table without the Check column, because the checks are designed in step 4.
 5. **Idempotency**: the list of idempotent components, when the plan has the section.
 
-Leave out API models, code, data flow, implementation steps, verification, and implementation notes. They come in step 4.
+Leave out API models, code, data flow, implementation steps, verification, and implementation notes. They come in step 5.
 
 ### Get the approval
 
@@ -198,21 +216,21 @@ After the brief, stop and wait for the user's answer. Do not continue until the 
 - If the user changes the design, update the brief and show it again.
 - After approval, the decisions are fixed. If a later step shows that an approved decision cannot work, or needs a decision that is not in the brief, stop and ask the user. Do not change or add a decision in the plan without approval.
 
-## 3. Design the verification
+## 4. Design the verification
 
 Read `${CLAUDE_SKILL_DIR}/../alt-verification/SKILL.md` and run it in `design-checks` mode. Give it the approved brief as the goal, and the queries and indexes from [Check database query performance](#check-database-query-performance). It returns the covered flows and the checks for the plan's "Verification" section.
 
-## 4. Write the plan
+## 5. Write the plan
 
 The plan must match the approved brief: the same decisions, components, failures, and idempotent components.
 
 Before you write, read [plan-format.md](references/plan-format.md) and the complete example it links for your plan. Follow them. Take the names, folders, and conventions from this project.
 
-Write "Implementation notes" last, from the notes you collected and from the answers to the questions in step 1.
+Write "Implementation notes" last, from the notes you collected and from the answers to the questions in steps 1 and 2.
 
 Apply the [writing rules](#writing-rules).
 
-## 5. Check the plan
+## 6. Check the plan
 
 ### Run the script
 
@@ -241,6 +259,6 @@ Fix every check that fails.
 
 Give the user the path of each plan file and say that the script and the review checks passed. Do not paste the plan into the reply. The user reads the file.
 
-When the user asks for changes to the plan, make them and run step 5 again.
+When the user asks for changes to the plan, make them and run step 6 again.
 
 Stop. Do not start the implementation.

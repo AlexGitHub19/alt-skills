@@ -29,15 +29,16 @@ Code smells:
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target directly.
 
 ## 4. Review
-Review the uncommitted changes on six axes:
+Review the uncommitted changes on seven axes:
 - **Correctness**: does the code have bugs?
 - **Standards**: does the code follow this repo's coding standards?
 - **Plan**: does the code do what the implementation plan describes?
 - **Consistency**: does the code follow the undocumented conventions the codebase already uses?
 - **Performance**: is the code fast as the data grows, in the database, the backend, and the frontend?
 - **Logs**: can the changed flows be troubleshot in production from their logs, without noise?
+- **No comments**: do the changes add comments to the code?
 
-Run each axis in its own sub-agent, so the findings of one axis do not influence the other. Start all six in one message. Each sub-agent returns a list of findings. It does not validate them; you do that in step 5.
+Run each axis in its own sub-agent, so the findings of one axis do not influence the other. Start all sub-agents in parallel. Each sub-agent returns a list of findings. It does not validate them; you do that in step 5.
 
 Give every sub-agent the scope from step 1, the plan path, the review rules and severities below, and its brief.
 
@@ -75,6 +76,8 @@ Briefs:
 
 - **Logs**: the path of `${CLAUDE_SKILL_DIR}/../alt-code-review/logging.md`, and the brief: "Read the guide. Judge the logs of each changed flow together, with the logs of the flows it calls and is called from. Find a failure or a state change that leaves no trace, a failure logged without its cause or identifiers, a failure logged twice, a line that answers no troubleshooting question, a wrong level, and sensitive data in a log. The evidence is the question that the flow's logs cannot answer, or the noisy line and why it is noise. Sensitive data is `Must fix`, a failure without a trace is `Should fix`, the rest is `Consider`."
 
+- **No comments**: "Report each comment that the changes add to the code, doc comments included. A reason that a tool requires, such as the reason on a disabled lint rule, is not a comment. The evidence is the quoted comment. Findings have `Must fix` severity, and the fix is to remove the comment."
+
 ## 5. Validate
 Wait for the lists of all sub-agents. For each finding, read the code and answer:
 1. Can the problem be traced in the code, or the cited rule or plan line be found?
@@ -85,7 +88,7 @@ Then write the strongest case that the finding is not real. Drop the finding if 
 Do the validation silently; show only the report.
 
 ## 6. Report
-Show the kept findings under `## Correctness`, `## Standards`, `## Plan`, `## Consistency`, `## Performance`, and `## Logs`, ordered by severity within each axis. Keep each axis in its own section. Write "No findings" under an axis with none.
+Show the kept findings under `## Correctness`, `## Standards`, `## Plan`, `## Consistency`, `## Performance`, `## Logs`, and `## No comments`, ordered by severity within each axis. Keep each axis in its own section. Write "No findings" under an axis with none.
 
 After the axes, list under `## Proposed standards` the rule proposed by each kept Consistency finding, grouped by the target coding standards file. Leave the section out when there are none.
 

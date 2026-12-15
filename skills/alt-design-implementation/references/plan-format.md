@@ -4,7 +4,7 @@ How to present the plan: its file, its order, and the format of each section. [S
 
 ## File
 
-Put the plan in a feature folder inside the `.plans` folder of the directory the agent runs in. If the user mentioned a specification file, name the feature folder after the folder of the spec. Otherwise, create a new folder.
+Put the plan in a feature folder inside the `.plans` folder of the directory the agent runs in. Name the feature folder after the feature the plan belongs to, in kebab case, such as `home-delivery`. If the folder already exists, use it.
 
 File name: `{NN}-{name}-implementation-plan.md`.
 
@@ -178,7 +178,7 @@ Start with the covered flows that `alt-verification` returns in `design-checks` 
 
 - Write each check as not run, with its number: `- ⏳ 1. ...`.
 - End a line with ` \` when the next line of the check is plain text, so it renders on its own line.
-- Aim for up to 5 lines per check. A longer check is fine when it needs the lines, especially a `SCENARIO CHECK` with one line per step ideally.
+- Aim for up to 5 lines per check. A longer check is fine when it needs the lines, especially a check with numbered steps, ideally one line per step.
 
 ### Implementation notes
 
