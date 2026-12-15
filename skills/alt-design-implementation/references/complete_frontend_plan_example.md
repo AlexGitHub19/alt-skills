@@ -107,9 +107,9 @@ Negative flows:
 - ⏳ 1. `UNIT TEST CHECK` A failed request keeps or completes the same delivery. \
   After an error, a `WAITING_FOR_BOOKING` delivery clears the book bag and opens the delivery page. A `DRAFT` or missing delivery keeps the delivery id. A repeated click sends the same id.
 
-- ⏳ 2. `BROWSER CHECK` Request delivery opens the delivery page and empties the book bag. \
-  Sign in as the test member. Add a book to the book bag, type an address, and click **Request delivery**. \
-  The address is `/deliveries/{deliveryId}`, and the page shows "Waiting for a courier". The book bag is empty.
+- ⏳ 2. `BROWSER CHECK` Request delivery opens the delivery page and empties the book bag.
+  1. Sign in as the test member. Add a book to the book bag, type an address, and click **Request delivery**. Expected: the address is `/deliveries/{deliveryId}`, and the page shows "Waiting for a courier".
+  2. Open the book bag. Expected: it is empty.
 
 - ⏳ 3. `SCENARIO CHECK` The delivery page shows the booked courier without a reload.
   1. `BROWSER` Request a delivery as in check 2. The page shows "Waiting for a courier".
@@ -117,11 +117,12 @@ Negative flows:
   3. `API` `POST /api/courier-webhook` with a signed `shipment.booked` for that shipment.
   4. `BROWSER` Within 30 seconds, without a reload, the page shows "Courier booked".
 
-- ⏳ 4. `MANUAL CHECK` A reload after a failed request continues the same delivery.
-  1. Stop the backend. Add a book to the book bag, type an address, and click **Request delivery**. The error shows.
-  2. Start the backend, and reload the page. The book bag still has the book.
-  3. Click **Request delivery**. \
-  Expected: the delivery page opens, and the backend has one delivery for the book.
+- ⏳ 4. `SCENARIO CHECK` A reload after a failed request continues the same delivery.
+  1. `APPLICATION` Stop the backend.
+  2. `BROWSER` Add a book to the book bag, type an address, and click **Request delivery**. The error shows.
+  3. `APPLICATION` Start the backend.
+  4. `BROWSER` Reload the page. The book bag still has the book. Click **Request delivery**. The delivery page opens.
+  5. `DATABASE` The backend has one delivery for the book.
 
 ## Implementation notes
 

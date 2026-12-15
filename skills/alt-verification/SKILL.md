@@ -8,7 +8,7 @@ Prove to the user, with evidence, that a code change works, so they can trust it
 
 **Check the goal, not the code.** Take the expected result of each check from the goal of the change: the task, the plan, the product docs, or the user, never the diff or the code. A check built from the code passes on the code's bugs. When the goal does not say what to expect, ask the user. When a check fails, suspect the code, not the check. Write checks in business terms: "A member cannot reserve the same desk twice", not "`ReservationService` throws `DuplicateReservationException`".
 
-Logs, the SQL log, authentication, and test data come from the `AGENTS.md` of the part under test. When one is missing, ask the user and suggest adding it.
+Logs, the SQL log, authentication, test data, and how to run the part come from the `AGENTS.md` of the part under test. When one is missing, ask the user and suggest adding it, or running `/alt-prepare-repo` to find every missing detail.
 
 The examples in this skill are invented. They do not come from this project.
 
@@ -28,7 +28,7 @@ Design the checks and return them, all ⏳. Do not run them, and do not write co
 # run-checks mode
 Run the given checks and mark each ✅, ❌, or ⏳, with evidence. Do not add checks. If they cannot prove the change works, tell the user. When there are no checks to run, tell the user and ask whether to design them first.
 
-1. **Preconditions.** Services run, migrations applied, and you can read the logs of every part the checks touch. If a service is down, ask the user to start it. A failed precondition is a failure.
+1. **Preconditions.** Start the applications the checks need, see "Running applications". Migrations applied, and you can read the logs of every part the checks touch. A failed precondition is a failure.
 2. **Scripts.** Write the script of every check that needs one before running any check, see "Check scripts". Give the user each script's path, one line on what it does, and its Writes list, plus every helper you added or changed. Wait for approval.
 3. **Run** the checks in order. If a script or helper must change after approval, show the change and wait for approval again. Never change a check's expected result without the user's approval.
 4. **Error scan** after each check, see "Logs".
@@ -50,6 +50,16 @@ Run the given checks and mark each ✅, ❌, or ⏳, with evidence. Do not add c
 - The log window of a check spans all its steps, also scenario steps a script does not run.
 - Scan the window for `ERROR`, `WARN`, and stack traces in the backend, and errors and warnings in the browser console. An unexpected one makes the check ❌ even when the result matches.
 - Do not add log lines for the verification.
+
+# Running applications
+Start each application the checks need once, before the first check, and stop it once, after the last check, also at a failure. Each application's `AGENTS.md` gives its start command, its port, its ready sign, and the services it needs that you do not start. If one is missing, ask the user and suggest adding it, or running `/alt-prepare-repo`.
+
+Rules, each applying whenever its case comes up:
+- If the port is already taken, stop and ask the user to free it.
+- When you start an application, run it in the background, and wait for the ready sign. If it does not come, report the log.
+- When you stop an application, stop its whole process tree, and confirm that the port is free.
+- If a service you do not start is down, ask the user to start it.
+- If a check tests what happens while an application is down, its steps stop and start that application explicitly. No other check stops or starts an application.
 
 # Coverage review
 Run it in a subagent, so the reviewer has not seen how the checks were designed. Give it the goal, the checks, and the changed files when there are any. Before it reads the checks, it lists the flows and negative cases as design-checks does. With changed files, it lists only what the code does beyond the goal, with the same skip rules.
@@ -83,12 +93,14 @@ Negative flows:
 - ⏳ 4. `API CHECK` Reservation endpoints. \
   A duplicate: the rule's error code, and nothing saved. Two simultaneous requests for one desk and day: exactly one is saved.
 
-- ⏳ 5. `BROWSER CHECK` A held desk shows in "My reservations" and leaves the desk search. \
-  Reserve a desk. "My reservations" lists it as awaiting confirmation, and the desk search no longer offers it.
+- ⏳ 5. `BROWSER CHECK` A held desk shows in "My reservations" and leaves the desk search.
+  1. Reserve a desk. Expected: "My reservations" lists it as awaiting confirmation.
+  2. Open the desk search for the same day. Expected: it no longer offers the desk.
 ```
 - Covered flows: one line per flow, ending with the checks that cover it. `Positive flows:` lists the flows that succeed. `Negative flows:` lists rule rejections, handled failures, and repeated or simultaneous actions.
 - Status legend: the line from the example, before the checks.
-- Checks: numbered in the order they run. The name says in several words what the check verifies. The details name the cases and their expected results, not low-level steps.
+- Checks: numbered in the order they run. The name says in several words what the check verifies. The details name the cases and their expected results.
+- Steps: when a check does several actions in order, write them as numbered steps, one line per step, each with its expected result. A step is a user-level action, not a single click. The type still follows the interface: a check whose steps all use one interface keeps that interface's type.
 - Line breaks: end a line with ` \` when the next line of the check is plain text, so it renders on its own line.
 
 # Check types
@@ -122,10 +134,11 @@ Runs a script.
 ## SCENARIO CHECK
 Steps through more than one interface, every step is numbered. Example: check 3 in the "check format" section.
 
-Runs a script, except for its browser steps.
+Each step starts with its interface: a check type without `CHECK`, such as `API` or `BROWSER`, or `APPLICATION` for a step that stops or starts an application.
+
+Runs a script, except for its browser and application steps.
 
 Reach each state as a user does: through the browser in a frontend plan, through the API in a backend plan, not through direct database write, a direct write skips the domain rules. In a frontend plan, an `API` step sets up a state only when the browser cannot reach it, or cannot reach it in time; the step says why. A `DATABASE` step writes only when no API reaches the state, such as moving a timestamp back. Mark it `⚠️ DATABASE WRITE` and say what it writes and why.
 
 ## MANUAL CHECK
-Use it only when the agent cannot run the check itself, for example a setting in an external service's dashboard.
-The details are numbered steps for the user and the expected result.
+Use it only when the agent cannot run the check itself, for example a setting in an external service's dashboard. Stopping or starting an application is not such a reason. The details are numbered steps for the user and the expected result.

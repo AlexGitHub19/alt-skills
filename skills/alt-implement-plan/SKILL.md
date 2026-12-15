@@ -16,6 +16,8 @@ Start with the "Implementation steps" section.
 
 Skip steps that are already marked `- [x]`. They were done in an earlier run.
 
+When a step needs a running application, start it as "Running applications" in `${CLAUDE_SKILL_DIR}/../alt-verification/SKILL.md` says, and stop it as soon as the step is done.
+
 The user can ask for confirmation after some step. In this case, stop after that step and wait until the user allows you to proceed.
 
 ### Parallel steps
@@ -23,13 +25,18 @@ The plan is designed to allow parallel execution of steps. If possible, run step
 
 Do not run builds or tests in parallel subagents. Run them in the main agent after the parallel steps finish.
 
-Give each subagent the plan path, its step number, the path of the logging guide from "Logs" below, and the rule to read the plan's "Implementation notes" and the coding standards that `AGENTS.md` points to before it writes code. Tell it not to edit the plan. It returns the steps it finished and its deviations, in the Plan, Implementation, and Why columns below.
+Give each subagent the plan path, its step number, the path of the logging guide from "Logs" below, the rule from "No comments" below, and the rule to read the plan's "Implementation notes" and the coding standards that `AGENTS.md` points to before it writes code. Tell it not to edit the plan. It returns the steps it finished and its deviations, in the Plan, Implementation, and Why columns below.
 
 ### Mark progress
 Only the main agent updates the plan. When a step is done, change its `- [ ]` to `- [x]`, and write the deviations that the step reported.
 
 ### Logs
 When you implement a user flow, add the logs that let someone troubleshoot it in production, following `${CLAUDE_SKILL_DIR}/../alt-code-review/logging.md`. Added logs are not deviations.
+
+### No comments
+Do not add comments to the code, doc comments included. Add a comment only when the user asks for it. Leave existing comments as they are.
+
+A reason that a tool requires, such as the reason on a disabled lint rule, is not a comment for this rule.
 
 ## Deviations from the plan
 The plan's intent is approved by the user: decisions, behavior, domain model, API, and failure handling. If one of them cannot work, stop and ask the user before you implement anything different.
@@ -76,6 +83,8 @@ Remove the `Failed:` line from a check that passes on a later run.
 Then run the full test suite for each side the plan changes.
 
 If a check or a test fails, do not fix it. Stop, and report the check or the test and what failed. The plan is not done, so do not start the retro.
+
+When the verification ends, also at a failure, stop every process you started in this session, and confirm that none still runs.
 
 ## Retro
 When every check and test passes, read `${CLAUDE_SKILL_DIR}/../alt-plan-retro/SKILL.md` and apply it to the plan. It proposes changes to the environment, so future implementations become more deterministic.

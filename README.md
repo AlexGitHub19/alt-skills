@@ -2,11 +2,13 @@
 
 Currently skills are focused on single workflow - design and implement code change. It can be new feature, refactoring, optimization.
 
-There are 6 skills currently, but you should use only 2 of them explicitly:
+There are 7 skills currently, but you should use only 3 of them explicitly:
+- `alt-prepare-repo` - to check that your repository provides what the skills need.
 - `alt-design-implementation` - to create implementation plan.
 - `alt-implement-plan` - to implement that plan.
 
-Other skills are invoked by these 2 skills internally.
+Other skills are invoked by `alt-design-implementation` and `alt-implement-plan` internally.
+
 One external skill is also used: [grilling](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md).
 
 Skills are Claude Code specific now.
@@ -42,25 +44,15 @@ The script replaces the skills that already exist there and leaves other skills 
 
 ### Step 3. Prepare your repository
 
-The skills take project details from `AGENTS.md` files: coding standards, commands, logs, test users, and more. See [What the project provides](#what-the-project-provides) for the full list.
+Open Claude Code at the root of your repository, and run `/alt-prepare-repo`. It reports what the repository has and where, what is missing, and suggests what to add.
 
-Open Claude Code at the root of your repository, and run this prompt. It finds what is missing and proposes the text to add:
-
-```text
-Check that this repository is ready for the alt-* skills in .claude/skills.
-Read the sections "What the project provides" and "What the skills create in the project" of
-https://github.com/AlexGitHub19/alt-skills/blob/main/README.md.
-For each item, tell me whether this repository has it, and where.
-For each missing item, propose the text to add to the right AGENTS.md, based on the code.
-Ask me for what the code does not show, such as test users or how to get a token.
-Also check that .claude/skills/grilling exists, and that .plans and .temp are not in .gitignore.
-Do not change any file until I approve.
-```
+The skills take project details from `AGENTS.md` files: coding standards, commands, logs, test users, and more. See the full list in [alt-prepare-repo](skills/alt-prepare-repo/SKILL.md).
 
 ## All skills
 
 | Skill | Does | Reads |
 | --- | --- | --- |
+| `alt-prepare-repo` | Checks that the repository provides what the skills need, and proposes what is missing | |
 | `alt-design-implementation` | Designs a change and writes the implementation plan | `grilling`, `alt-verification` |
 | `alt-implement-plan` | Implements a plan, reviews it, verifies it, and runs the retro. | `alt-code-review`, `alt-verification`, `alt-plan-retro` |
 | `alt-verification` | Designs verification checks and runs them | `alt-unit-tests` |
@@ -68,32 +60,13 @@ Do not change any file until I approve.
 | `alt-code-review` | Reviews uncommitted changes on different axes (correctness, consistency, code standards, etc.) | |
 | `alt-plan-retro` | Compares a plan with the built code and proposes environment changes | |
 
-## What the project provides
-
-The skills find project details through `AGENTS.md` files. When `AGENTS.md` is missing, the skill suggests adding it.
-
-### The root `AGENTS.md` should contain:
-
-- **Parts** If repository is monorepo, describe existing parts such as a backend, frontend, infra, etc. Each part should contain its own `AGENTS.md`.
-- **Coding standards** The coding standards of each part. The skills design code changes using them, and the retro adds rules to them.
-- **Glossary** The file that defines the domain terms.
-- **ADRs** The folder of the architecture decision records, when the project keeps them.
-
-### The `AGENTS.md` of each part should contain:
-
-- **Commands** The command that runs all unit tests. For a part with a database, the command that generates a migration.
-- **Unit-test naming and location (optional)** The names of test classes, files, methods, builders, and the folders they live in. If not specified, `alt-unit-tests` will use default naming values in the skill. How tests are written comes from the skill.
-- **Logs** Where the part writes its logs locally, and how to read them. For a part with a database, how to read the SQL it sends, such as a database statement log. The verification uses it to check index usage.
-- **Authentication** How to call a protected endpoint, such as how to get a token for a test user.
-- **Test data** The test users, and the reference data that checks may use.
-
 ## What the skills create in the project
 
 - `.plans` - created implementation plans are placed there.
 - `.temp` - one-off verification check scripts are placed there.
 - `scripts/verification/helpers.py` - shared helpers for the verification check scripts.
 
-`.plans` and `.temp` are not in `.gitignore` on purpose: git shows them as changes, so the user can review the plan and the check scripts. When the implementation is finished, the user removes both folders. `scripts/verification/helpers.py` stays, because future checks reuse it.
+The skills do not add `.plans` and `.temp` to `.gitignore`: git shows them as changes, so the user can review the plan and the check scripts. A project may still ignore them. When the implementation is finished, the user removes both folders. `scripts/verification/helpers.py` stays, because future checks reuse it.
 
 ## Tools
 
@@ -116,4 +89,4 @@ The skills find project details through `AGENTS.md` files. When `AGENTS.md` is m
 - A project rule goes into the project's `AGENTS.md`, coding standards, or docs. The skill points to it.
 - Write a path to a file of the set as `${CLAUDE_SKILL_DIR}/../<skill>/<path>`, also inside the skill's own folder. When one skill reads another's `SKILL.md` as a file, the variable stays unexpanded, and the agent fills in the folder of the skill it runs. The `../<skill>/` part keeps the path right from any skill folder.
 - A skill may fix its own path, such as `.plans` or `scripts/verification/helpers.py`, when any project would adopt it. List each one under "What the skills create in the project".
-- When a skill starts to need a new project detail, add it to "What the project provides".
+- When a skill starts to need a new project detail, add it to the list in `skills/alt-prepare-repo/SKILL.md`.
